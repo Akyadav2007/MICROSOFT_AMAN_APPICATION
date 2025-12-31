@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Student Reminder App</title>
+<style>
+  body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    margin: 20px;
+    background: url('https://images.unsplash.com/photo-1506744038136-46273834b3fb?ixlib=rb-4.0.3&auto=format&fit=crop&w=1350&q=80') no-repeat center center fixed;
+    background-size: cover;
+    color: #fff;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 100vh;
+  }
+  h1 {
+    font-weight: 700;
+    margin-bottom: 20px;
+    text-shadow: 2px 2px 8px rgba(0, 0, 0, 0.3);
+  }
+  label {
+    margin: 10px 0 5px;
+    font-weight: 600;
+  }
+  input,
+  button {
+    padding: 10px;
+    border-radius: 8px;
+    border: none;
+    width: 300px;
+    max-width: 90vw;
+    font-size: 1rem;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    transition: box-shadow 0.3s ease;
+  }
+  input:focus,
+  button:hover {
+    box-shadow: 0 6px 12px rgba(255, 255, 255, 0.7);
+    outline: none;
+  }
+  button {
+    background-color: #ff6f61;
+    color: white;
+    font-weight: 700;
+    margin-top: 15px;
+    cursor: pointer;
+    user-select: none;
+    box-shadow: 0 4px 10px #ff6f61;
+  }
+  button:active {
+    transform: scale(0.98);
+    box-shadow: 0 2px 5px #ff6f61;
+  }
+  ul {
+    list-style-type: none;
+    padding: 0;
+    margin-top: 30px;
+    width: 320px;
+    max-width: 90vw;
+  }
+  li {
+    background: rgba(255, 255, 255, 0.15);
+    margin: 8px 0;
+    padding: 15px 20px;
+    border-radius: 12px;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    font-weight: 600;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    transition: background 0.3s ease;
+  }
+  li.due-soon {
+    background: #ff4c4c;
+    color: white;
+    font-weight: 700;
+    box-shadow: 0 0 10px #ff4c4c;
+  }
+  li.past-due {
+    background: #555;
+    color: #ccc;
+    font-style: italic;
+    box-shadow: none;
+  }
+  .due-info {
+    font-size: 0.9rem;
+    opacity: 0.85;
+    margin-left: 10px;
+    font-weight: 400;
+  }
+  .empty-message {
+    margin-top: 40px;
+    font-style: italic;
+    opacity: 0.8;
+    text-align: center;
+    width: 320px;
+    max-width: 90vw;
+  }
+</style>
+</head>
+<body>
+<h1>Student Project and Assignment Reminder</h1>
+<label for="assignment">Assignment/Project Name:</label>
+<input type="text" id="assignment" placeholder="Enter assignment name" />
+
+<label for="dueDate">Due Date and Time:</label>
+<input type="datetime-local" id="dueDate" />
+
+<button onclick="addAssignment()">Add Reminder</button>
+
+<hr style="width:320px; opacity:0.6; margin-top:24px;">
+<h2 style="margin-top:16px;">Register Inbox</h2>
+<label for="email">Email:</label>
+<input type="email" id="email" placeholder="you@example.com" />
+
+<label for="password">Password:</label>
+<input type="password" id="password" placeholder="Choose a password" />
+
+<button onclick="registerUser()" style="background:#4caf50;">Register</button>
+
+<h2>Upcoming Assignments</h2>
+<ul id="assignmentList"></ul>
+<p class="empty-message" id="emptyMessage">No assignments added yet. Start by adding one above!</p>
+
+<script>
+  // Base URL for API (use explicit backend port so Live Server works)
+  const API_BASE = 'http://localhost:3000';
+  async function addAssignment() {
+    const name = document.getElementById('assignment').value.trim();
+    const dueDate = document.getElementById('dueDate').value;
+    if (!name || !dueDate) {
+      alert('Please enter both assignment name and due date/time.');
+      return;
+    }
+
+    // Send data to backend
+    const response = await fetch(API_BASE + '/api/assignments', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, dueDate })
+    });
+
+    if (response.ok) {
+      document.getElementById('assignment').value = '';
+      document.getElementById('dueDate').value = '';
+      loadAssignments();
+    } else {
+      alert('Failed to add assignment.');
+    }
+  }
+
+  async function registerUser() {
+    const email = document.getElementById('email').value.trim();
+    const password = document.getElementById('password').value;
+    if (!email || !password) {
+      alert('Please enter email and password.');
+      return;
+    }
+
+    try {
+      const response = await fetch(API_BASE + '/api/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password })
+      });
+
+      if (response.ok) {
+        alert('Registered successfully. You can now use the app.');
+        document.getElementById('email').value = '';
+        document.getElementById('password').value = '';
+      } else {
+        const data = await response.json().catch(() => ({}));
+        alert('Registration failed: ' + (data.error || response.statusText));
+      }
+    } catch (err) {
+      alert('Registration request failed. See console for details.');
+      console.error(err);
+    }
+  }
+
+  async function loadAssignments() {
+    const response = await fetch(API_BASE + '/api/assignments');
+    if (!response.ok) {
+      alert('Failed to load assignments.');
+      return;
+    }
+    const assignments = await response.json();
+
+    const list = document.getElementById('assignmentList');
+    const emptyMessage = document.getElementById('emptyMessage');
+    list.innerHTML = '';
+    const now = new Date();
+
+    if (assignments.length === 0) {
+      emptyMessage.style.display = 'block';
+      return;
+    } else {
+      emptyMessage.style.display = 'none';
+    }
+
+    assignments.sort((a, b) => new Date(a.dueDate) - new Date(b.dueDate));
+
+    assignments.forEach(assignment => {
+      const li = document.createElement('li');
+      const due = new Date(assignment.dueDate);
+      const diffTime = due - now;
+      const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
+      li.textContent = assignment.name;
+
+      const dueInfo = document.createElement('span');
+      dueInfo.classList.add('due-info');
+
+      const dueDateStr = due.toLocaleDateString();
+      const dueTimeStr = due.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+      if (diffTime < 0) {
+        li.classList.add('past-due');
+        dueInfo.textContent = 'Past Due';
+      } else if (diffDays <= 3) {
+        li.classList.add('due-soon');
+        dueInfo.textContent = `Due in ${diffDays} day${diffDays > 1 ? 's' : ''} at ${dueTimeStr}`;
+      } else {
+        dueInfo.textContent = `Due: ${dueDateStr} at ${dueTimeStr}`;
+      }
+
+      li.appendChild(dueInfo);
+      list.appendChild(li);
+    });
+  }
+
+  // Load assignments on page load
+  window.onload = loadAssignments;
+</script>
+</body>
+</html>
